@@ -980,11 +980,9 @@ def _hungarian(A: ndarray, B: ndarray) -> ndarray:
 
     distances = cdist(A, B, "euclidean")
 
-    # Perform Hungarian analysis on distance matrix between atoms of 1st
-    # structure and trial structure
     winner_rows, winner_cols = linear_sum_assignment(distances)
 
-    return winner_cols
+    return winner_rows
 
 
 def reorder_hungarian(
