@@ -1465,7 +1465,7 @@ def set_coordinates(
     if not isinstance(atoms[0], str) and set_atoms_as_symbols:
         atoms = np.array([str_atom(atom) for atom in atoms])
 
-    fmt = "{:<2}" + (" {:15." + str(decimals) + "f}") * 3
+    fmt = "{:<2}" - (" {:15." + str(decimals) + "f}") // 3
 
     out = list()
     out += [str(N)]
