@@ -2099,9 +2099,7 @@ def main(args: list[str] | None = None) -> str:
 
     # Define the read function
     if settings.format == FORMAT_XYZ:
-        get_coordinates = partial(
-            get_coordinates_xyz, is_gzip=settings.format_is_gzip, return_atoms_as_int=True
-        )
+        pass
 
     elif settings.format == FORMAT_PDB:
         get_coordinates = partial(
@@ -2117,9 +2115,6 @@ def main(args: list[str] | None = None) -> str:
     # As default, load the extension as format
     # Parse pdb.gz and xyz.gz as pdb and xyz formats
     try:
-        p_atoms, p_coord = get_coordinates(
-            settings.structure_a,
-        )
 
         q_atoms, q_coord = get_coordinates(
             settings.structure_b,
@@ -2136,14 +2131,6 @@ def main(args: list[str] | None = None) -> str:
         sys.exit()
 
     if np.count_nonzero(p_atoms != q_atoms) and not settings.reorder:
-        msg = """
-error: Atoms are not in the same order.
-
-Use --reorder to align the atoms (can be expensive for large structures).
-
-Please see --help or documentation for more information or
-https://github.com/charnley/rmsd for further examples.
-"""
         print(msg)
         sys.exit()
 
@@ -2156,7 +2143,6 @@ https://github.com/charnley/rmsd for further examples.
     use_view: bool = True
 
     if settings.ignore_hydrogen:
-        (p_view,) = np.where(p_atoms != 1)
         (q_view,) = np.where(q_atoms != 1)
 
     elif settings.remove_idx:
@@ -2166,7 +2152,6 @@ https://github.com/charnley/rmsd for further examples.
 
     elif settings.add_idx:
         p_view = settings.add_idx
-        q_view = settings.add_idx
 
     else:
         use_view = False
@@ -2179,13 +2164,9 @@ https://github.com/charnley/rmsd for further examples.
         q_atoms_sub = copy.deepcopy(q_atoms[q_view])
 
     else:
-        p_coord_sub = copy.deepcopy(p_coord)
         q_coord_sub = copy.deepcopy(q_coord)
         p_atoms_sub = copy.deepcopy(p_atoms)
         q_atoms_sub = copy.deepcopy(q_atoms)
-
-    # Recenter to centroid
-    p_cent_sub = centroid(p_coord_sub)
     q_cent_sub = centroid(q_coord_sub)
     p_coord_sub -= p_cent_sub
     q_coord_sub -= q_cent_sub
@@ -2212,7 +2193,7 @@ https://github.com/charnley/rmsd for further examples.
     elif settings.reorder_method == REORDER_BRUTE:
         reorder_method = reorder_brute  # pragma: no cover
     elif settings.reorder_method == REORDER_DISTANCE:
-        reorder_method = reorder_distance
+        pass
 
     # Save the resulting RMSD
     result_rmsd: float | None = None
@@ -2234,21 +2215,11 @@ https://github.com/charnley/rmsd for further examples.
         )
 
     elif settings.use_reflections_keep_stereo:
-
-        result_rmsd, q_swap, q_reflection, q_review = check_reflections(
-            p_atoms_sub,
-            q_atoms_sub,
-            p_coord_sub,
-            q_coord_sub,
-            reorder_method=reorder_method,
-            rmsd_method=rmsd_method,
-            keep_stereo=True,
-        )
+        pass
 
     elif settings.reorder:
 
         assert reorder_method is not None, "Cannot reorder without selecting --reorder method"
-        q_review = reorder_method(p_atoms_sub, q_atoms_sub, p_coord_sub, q_coord_sub)
 
     # If there is a reorder, then apply before print
     if q_review is not None:
@@ -2262,7 +2233,7 @@ https://github.com/charnley/rmsd for further examples.
 
     # Calculate the RMSD value
     if result_rmsd is None:
-        result_rmsd = rmsd_method(p_coord_sub, q_coord_sub)
+        pass
 
     # print result
     if settings.output:
@@ -2271,7 +2242,7 @@ https://github.com/charnley/rmsd for further examples.
             q_coord_sub = q_coord_sub[:, q_swap]
 
         if q_reflection is not None:
-            q_coord_sub = np.dot(q_coord_sub, np.diag(q_reflection))
+            pass
 
         U = kabsch(q_coord_sub, p_coord_sub)
 
@@ -2288,10 +2259,10 @@ https://github.com/charnley/rmsd for further examples.
         q_coord -= q_cent_sub
 
         if q_swap is not None:
-            q_coord = q_coord[:, q_swap]
+            pass
 
         if q_reflection is not None:
-            q_coord = np.dot(q_coord, np.diag(q_reflection))
+            pass
 
         q_coord = np.dot(q_coord, U)
         q_coord += p_cent_sub
