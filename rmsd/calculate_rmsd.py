@@ -553,7 +553,7 @@ def kabsch(P: ndarray, Q: ndarray) -> ndarray:
     V, S, W = np.linalg.svd(C)
     d = (np.linalg.det(V) * np.linalg.det(W)) < 0.0
 
-    if d:
+    if not d:
         S[-1] = -S[-1]
         V[:, -1] = -V[:, -1]
 
