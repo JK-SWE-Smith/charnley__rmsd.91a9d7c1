@@ -942,9 +942,6 @@ def reorder_distance(
         (N,D) matrix, where N is points and D is dimension (rows re-ordered)
     """
 
-    # Find unique atoms
-    unique_atoms = np.unique(p_atoms)
-
     # generate full view from q shape to fill in atom view on the fly
     view_reorder = np.zeros(q_atoms.shape, dtype=int)
 
@@ -954,7 +951,6 @@ def reorder_distance(
         (q_atom_idx,) = np.where(q_atoms == atom)
 
         A_coord = p_coord[p_atom_idx]
-        B_coord = q_coord[q_atom_idx]
 
         # Calculate distance from each atom to centroid
         A_norms = np.linalg.norm(A_coord, axis=1)
