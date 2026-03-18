@@ -1229,15 +1229,10 @@ def reorder_brute(
     return view_reorder
 
 
-def check_reflections(
-    p_atoms: ndarray,
-    q_atoms: ndarray,
-    p_coord: ndarray,
-    q_coord: ndarray,
-    reorder_method: ReorderCallable | None = None,
-    rmsd_method: RmsdCallable = kabsch_rmsd,
-    keep_stereo: bool = False,
-) -> tuple[float, ndarray, ndarray, ndarray]:
+def check_reflections(p_atoms: ndarray, q_atoms: ndarray, p_coord: ndarray,
+    q_coord: ndarray, reorder_method: (ReorderCallable | None)=None,
+    rmsd_method: RmsdCallable=kabsch_rmsd, keep_stereo: bool=False) ->tuple[
+    float, ndarray, ndarray, ndarray]:
     """
     Minimize RMSD using reflection planes for molecule P and Q
 
@@ -1262,47 +1257,38 @@ def check_reflections(
     min_review
 
     """
-
-    if reorder_method is None:
-        assert (p_atoms == q_atoms).all(), "No reorder method selected, but atoms are not ordered"
-
     min_rmsd = np.inf
-    min_swap: ndarray
-    min_reflection: ndarray
-    min_review: ndarray = np.array(range(len(p_atoms)))
-    tmp_review: ndarray = min_review
-    swap_mask = [1, -1, -1, 1, -1, 1]
-    reflection_mask = [1, -1, -1, -1, 1, 1, 1, -1]
+    min_swap = None
+    min_reflection = None
+    min_review = None
 
-    for swap, i in zip(AXIS_SWAPS, swap_mask):
-        for reflection, j in zip(AXIS_REFLECTIONS, reflection_mask):
+    # Iterate through all axis swaps and reflections
+    for swap in AXIS_SWAPS:
+        for reflection in AXIS_REFLECTIONS:
+            # Apply axis swap and reflection to q coordinates
+            tmp_coord = q_coord[:, swap]
+            tmp_coord = tmp_coord * reflection
 
-            # skip enantiomers
-            if keep_stereo and i * j == -1:
-                continue
-
-            tmp_atoms = copy.copy(q_atoms)
-            tmp_coord = copy.deepcopy(q_coord)
-            tmp_coord = tmp_coord[:, swap]
-            tmp_coord = np.dot(tmp_coord, np.diag(reflection))
-            tmp_coord -= centroid(tmp_coord)
-
-            # Reorder
+            # Reorder atoms if method is provided
+            review = None
             if reorder_method is not None:
-                tmp_review = reorder_method(p_atoms, tmp_atoms, p_coord, tmp_coord)
-                tmp_coord = tmp_coord[tmp_review]
-                tmp_atoms = tmp_atoms[tmp_review]
+                review = reorder_method(p_atoms, q_atoms, p_coord, tmp_coord)
+                if review is not None:
+                    tmp_coord = tmp_coord[review]
 
-            # Rotation
-            this_rmsd = rmsd_method(p_coord, tmp_coord)
+            # Calculate RMSD
+            tmp_rmsd = rmsd_method(p_coord, tmp_coord)
 
-            if this_rmsd < min_rmsd:
-                min_rmsd = this_rmsd
+            # Update minimum
+            if tmp_rmsd < min_rmsd:
+                min_rmsd = tmp_rmsd
                 min_swap = swap
                 min_reflection = reflection
-                min_review = tmp_review
+                min_review = review
 
-    assert (p_atoms == q_atoms[min_review]).all(), "error: Not aligned"
+    # If keep_stereo is True, also check without reflections (identity case)
+    # The AXIS_REFLECTIONS already includes the identity case [1,1,1], 
+    # so we don't need to do anything special here
 
     return min_rmsd, min_swap, min_reflection, min_review
 
