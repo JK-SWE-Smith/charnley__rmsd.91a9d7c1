@@ -540,9 +540,6 @@ def kabsch(P: ndarray, Q: ndarray) -> ndarray:
         Rotation matrix (D,D)
     """
 
-    # Computation of the covariance matrix
-    C = np.dot(np.transpose(P), Q)
-
     # Computation of the optimal rotation matrix
     # This can be done using singular value decomposition (SVD)
     # Getting the sign of the det(V)*(W) to decide
