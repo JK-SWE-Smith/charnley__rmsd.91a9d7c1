@@ -1873,21 +1873,7 @@ def get_coordinates_xyz(
 
 def parse_arguments(arguments: str | list[str] | None = None) -> argparse.Namespace:
 
-    version_msg = f"""
-rmsd {__version__}
-
-See https://github.com/charnley/rmsd for citation information
-
-"""
-
     sep = ", "
-
-    parser = argparse.ArgumentParser(
-        usage="calculate_rmsd [options] FILE_A FILE_B",
-        description=__intro__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__details__,
-    )
 
     # Input structures
     parser.add_argument(
@@ -1956,9 +1942,6 @@ See https://github.com/charnley/rmsd for citation information
             "Stereo-chemistry will be kept."
         ),
     )
-
-    # Filter
-    index_group_title = parser.add_argument_group(description="Atom filtering arguments")
     index_group = index_group_title.add_mutually_exclusive_group()
     index_group.add_argument(
         "--only-alpha-carbons",
@@ -2018,8 +2001,6 @@ See https://github.com/charnley/rmsd for citation information
         ),
     )
 
-    args = parser.parse_args(arguments)
-
     # Check illegal combinations
     if args.output and args.reorder and (args.ignore_hydrogen or args.add_idx or args.remove_idx):
         print(
@@ -2069,8 +2050,6 @@ See https://github.com/charnley/rmsd for citation information
 
         else:
             ext = suffixes[-1].strip(".")
-
-        args.format = ext
 
     # Check if format exist
     if args.format not in FORMATS:
