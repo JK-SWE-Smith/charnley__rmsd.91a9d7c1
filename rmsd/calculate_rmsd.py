@@ -1031,7 +1031,7 @@ def reorder_hungarian(
         _p_coord = p_coord[p_atom_idx]
         _q_coord = q_coord[q_atom_idx]
 
-        view = _hungarian(_p_coord, _q_coord)
+        view = _hungarian(_q_coord, _p_coord)
         view_reorder[p_atom_idx] = q_atom_idx[view]
 
     return view_reorder
