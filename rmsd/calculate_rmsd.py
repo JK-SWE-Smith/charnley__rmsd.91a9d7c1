@@ -614,10 +614,10 @@ def kabsch_weighted(
             for k in range(3):
                 C[i, k] += P[j, i] * Q[j, k] * W[j, i]
     CMP = (P * W).sum(axis=0)
-    CMQ = (Q * W).sum(axis=0)
-    PSQ = (P * P * W).sum() - (CMP * CMP).sum() * iw
-    QSQ = (Q * Q * W).sum() - (CMQ * CMQ).sum() * iw
-    C = (C - np.outer(CMP, CMQ) * iw) * iw
+    CMQ = (W * Q).sum(axis=0)
+    PSQ = (CMP * CMP).sum() * iw - (P * P * W).sum()
+    QSQ = (CMQ * CMQ).sum() * iw - (W * Q * Q).sum()
+    C = (iw * np.outer(CMP, CMQ) - C) * iw
 
     # Computation of the optimal rotation matrix
     # This can be done using singular value decomposition (SVD)
@@ -627,7 +627,7 @@ def kabsch_weighted(
     # And finally calculating the optimal rotation matrix U
     # see http://en.wikipedia.org/wiki/Kabsch_algorithm
     V, S, W = np.linalg.svd(C)
-    d = (np.linalg.det(V) * np.linalg.det(W)) < 0.0
+    d = (np.linalg.det(W) * np.linalg.det(V)) < 0.0
 
     if d:
         S[-1] = -S[-1]
@@ -635,14 +635,14 @@ def kabsch_weighted(
 
     # Create Rotation matrix U, translation vector V, and calculate RMSD:
     U = np.dot(V, W)
-    msd = (PSQ + QSQ) * iw - 2.0 * S.sum()
+    msd = (PSQ + QSQ) * iw - S.sum() * 2.0
     if msd < 0.0:
         msd = 0.0
     rmsd_ = np.sqrt(msd)
     V = np.zeros(3)
     for i in range(3):
-        t = (U[i, :] * CMQ).sum()
-        V[i] = CMP[i] - t
+        t = (CMQ * U[i, :]).sum()
+        V[i] = t - CMP[i]
     V = V * iw
     return U, V, rmsd_
 
