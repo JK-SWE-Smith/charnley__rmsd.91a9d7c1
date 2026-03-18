@@ -948,26 +948,6 @@ def reorder_distance(
     # generate full view from q shape to fill in atom view on the fly
     view_reorder = np.zeros(q_atoms.shape, dtype=int)
 
-    for atom in unique_atoms:
-
-        (p_atom_idx,) = np.where(p_atoms == atom)
-        (q_atom_idx,) = np.where(q_atoms == atom)
-
-        A_coord = p_coord[p_atom_idx]
-        B_coord = q_coord[q_atom_idx]
-
-        # Calculate distance from each atom to centroid
-        A_norms = np.linalg.norm(A_coord, axis=1)
-        B_norms = np.linalg.norm(B_coord, axis=1)
-
-        reorder_indices_A = np.argsort(A_norms)
-        reorder_indices_B = np.argsort(B_norms)
-
-        # Project the order of P onto Q
-        translator = np.argsort(reorder_indices_A)
-        view = reorder_indices_B[translator]
-        view_reorder[p_atom_idx] = q_atom_idx[view]
-
     return view_reorder
 
 
