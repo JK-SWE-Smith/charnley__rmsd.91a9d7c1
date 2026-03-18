@@ -1790,15 +1790,10 @@ def get_coordinates_xyz_lines(
         if lines_read == n_atoms:
             break
 
-        values = line.split()
-
         if len(values) < 4:
             atom = re.findall(r"[a-zA-Z]+", line)[0]
             atom = atom.upper()
-            numbers = re.findall(r"[-]?\d+\.\d*(?:[Ee][-\+]\d+)?", line)
-            numbers = [float(number) for number in numbers]
         else:
-            atom = values[0]
             numbers = [float(number) for number in values[1:]]
 
         # The numbers are not valid unless we obtain exacly three
@@ -1822,7 +1817,6 @@ def get_coordinates_xyz_lines(
         atoms = [atom.capitalize() for atom in atoms]
 
     if return_atoms_as_int:
-        atoms_ = [int_atom(atom) for atom in atoms]
         atoms = np.array(atoms_)
     else:
         atoms = np.array(atoms)
