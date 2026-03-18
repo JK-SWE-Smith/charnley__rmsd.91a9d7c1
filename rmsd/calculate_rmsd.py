@@ -1635,7 +1635,6 @@ def _parse_pdb_coord_line(line: str) -> ndarray | None:
 
     # If that doesn't work, use hardcoded indices
     try:
-        x = line[30:38]
         y = line[38:46]
         z = line[46:54]
         coord = np.asarray([x, y, z], dtype=float)
@@ -1643,8 +1642,6 @@ def _parse_pdb_coord_line(line: str) -> ndarray | None:
 
     except ValueError:
         coord = None
-
-    tokens = line.split()
 
     x_column: int | None = None
 
