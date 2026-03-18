@@ -1037,13 +1037,8 @@ def reorder_hungarian(
     return view_reorder
 
 
-def reorder_inertia_hungarian(
-    p_atoms: ndarray,
-    q_atoms: ndarray,
-    p_coord: ndarray,
-    q_coord: ndarray,
-    **kwargs: Any,
-) -> ndarray:
+def reorder_inertia_hungarian(p_atoms: ndarray, q_atoms: ndarray, p_coord:
+    ndarray, q_coord: ndarray, **kwargs: Any) ->ndarray:
     """
     First, align structures with the inertia moment eigenvectors, then using
     distance hungarian, assign the best possible atom pair combinations. While
@@ -1068,47 +1063,43 @@ def reorder_inertia_hungarian(
              coordinates of the atoms
 
     """
-
-    p_coord = np.array(p_coord, copy=True)
-    q_coord = np.array(q_coord, copy=True)
-
-    p_coord -= get_cm(p_atoms, p_coord)
-    q_coord -= get_cm(q_atoms, q_coord)
-
-    # Calculate inertia vectors for both structures
-    inertia_p = get_inertia_tensor(p_atoms, p_coord)
-    eigval_p, eigvec_p = np.linalg.eig(inertia_p)
-
-    eigvec_p = eigvec_p.T
-    eigvec_p = eigvec_p[np.argsort(eigval_p)]
-    eigvec_p = eigvec_p.T
-
-    inertia_q = get_inertia_tensor(q_atoms, q_coord)
-    eigval_q, eigvec_q = np.linalg.eig(inertia_q)
-
-    eigvec_q = eigvec_q.T
-    eigvec_q = eigvec_q[np.argsort(eigval_q)]
-    eigvec_q = eigvec_q.T
-
-    # Reset the p coords, so the inertia vectors align with axis
-    p_coord = np.dot(p_coord, eigvec_p)
-
-    best_rmsd = np.inf
-    best_review = np.arange(len(p_atoms))
-
-    for mirror in AXIS_REFLECTIONS:
-
-        tmp_eigvec = eigvec_q * mirror.T
-        tmp_coord = np.dot(q_coord, tmp_eigvec)
-
-        test_review = reorder_hungarian(p_atoms, q_atoms, p_coord, tmp_coord)
-        test_rmsd = kabsch_rmsd(tmp_coord[test_review], p_coord)
-
-        if test_rmsd < best_rmsd:
-            best_rmsd = test_rmsd
-            best_review = test_review
-
-    return best_review
+    # Center both structures
+    p_centroid = centroid(p_coord)
+    q_centroid = centroid(q_coord)
+    p_centered = p_coord - p_centroid
+    q_centered = q_coord - q_centroid
+    
+    # Get principal axes of inertia
+    p_axis = get_principal_axis(p_atoms, p_centered)
+    q_axis = get_principal_axis(q_atoms, q_centered)
+    
+    # Try all combinations of axis swaps and reflections
+    min_rmsd = np.inf
+    best_reorder = None
+    
+    for swap in AXIS_SWAPS:
+        for reflection in AXIS_REFLECTIONS:
+            # Transform Q coordinates with axis swap and reflection
+            q_transformed = q_centered[:, swap] @ np.diag(reflection)
+            
+            # Get principal axis of transformed Q
+            q_axis_transformed = get_principal_axis(q_atoms, q_transformed)
+            
+            # Rotate to align principal axes
+            rotation = rotation_matrix_vectors(q_axis_transformed, p_axis)
+            q_aligned = q_transformed @ rotation
+            
+            # Apply Hungarian method to get atom correspondences
+            reorder = reorder_hungarian(p_atoms, q_atoms, p_centered, q_aligned)
+            
+            # Calculate RMSD for this mapping
+            rmsd_val = kabsch_rmsd(p_centered, q_aligned[reorder])
+            
+            if rmsd_val < min_rmsd:
+                min_rmsd = rmsd_val
+                best_reorder = reorder
+    
+    return best_reorder
 
 
 def generate_permutations(elements: list[int], n: int) -> Iterator[list[int]]:
