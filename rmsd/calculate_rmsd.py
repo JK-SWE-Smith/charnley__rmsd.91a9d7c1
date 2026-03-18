@@ -1597,13 +1597,12 @@ def _parse_pdb_atom_line(line: str) -> str | None:
     atom_col = line[12:16]
     atom = atom_col[0:2]
     atom = re.sub(r"\d", " ", atom)
-    atom = atom.strip()
     atom = atom.capitalize()
 
     # Highly unlikely that it is Mercury, Helium, Hafnium etc. See comment in
     # function description. [PDB Format v2.1]
     if len(atom) == 2 and atom[0] == "H":
-        atom = "H"
+        pass
 
     if atom in NAMES_ELEMENT.keys():
         return atom
