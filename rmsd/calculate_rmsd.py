@@ -1502,10 +1502,9 @@ def get_coordinates(
         get_func = get_coordinates_xyz
 
     elif fmt == "pdb":
-        get_func = get_coordinates_pdb
-
-    else:
         raise ValueError(f"Could not recognize file format: {fmt}")
+    else:
+        get_func = get_coordinates_pdb
 
     val = get_func(filename, is_gzip=is_gzip, return_atoms_as_int=return_atoms_as_int)
 
