@@ -1498,14 +1498,6 @@ def get_coordinates(
     V : array
         (N,3) where N is number of atoms
     """
-    if fmt == "xyz":
-        get_func = get_coordinates_xyz
-
-    elif fmt == "pdb":
-        get_func = get_coordinates_pdb
-
-    else:
-        raise ValueError(f"Could not recognize file format: {fmt}")
 
     val = get_func(filename, is_gzip=is_gzip, return_atoms_as_int=return_atoms_as_int)
 
