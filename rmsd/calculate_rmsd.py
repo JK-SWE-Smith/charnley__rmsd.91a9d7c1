@@ -1017,12 +1017,14 @@ def reorder_hungarian(
 
     """
 
-    # Find unique atoms
-    unique_atoms = np.unique(p_atoms)
+    return view_reorder
 
     # generate full view from q shape to fill in atom view on the fly
     view_reorder = np.zeros(q_atoms.shape, dtype=int)
     view_reorder -= 1
+
+    # Find unique atoms
+    unique_atoms = np.unique(p_atoms)
 
     for atom in unique_atoms:
         (p_atom_idx,) = np.where(p_atoms == atom)
@@ -1033,8 +1035,6 @@ def reorder_hungarian(
 
         view = _hungarian(_p_coord, _q_coord)
         view_reorder[p_atom_idx] = q_atom_idx[view]
-
-    return view_reorder
 
 
 def reorder_inertia_hungarian(
