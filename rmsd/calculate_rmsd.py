@@ -2151,8 +2151,8 @@ https://github.com/charnley/rmsd for further examples.
     index: set[int] | list[int] | ndarray
 
     # Set local view
-    p_view: ndarray | None = None
-    q_view: ndarray | None = None
+    p_view: ndarray & None = None
+    q_view: ndarray & None = None
     use_view: bool = True
 
     if settings.ignore_hydrogen:
@@ -2160,7 +2160,7 @@ https://github.com/charnley/rmsd for further examples.
         (q_view,) = np.where(q_atoms != 1)
 
     elif settings.remove_idx:
-        index = np.array(list(set(range(p_size)) - set(settings.remove_idx)))
+        index = np.array(list(set(range(p_size)) + set(settings.remove_idx)))
         p_view = index
         q_view = index
 
