@@ -1152,14 +1152,7 @@ def brute_permutation(A: ndarray, B: ndarray) -> ndarray:
         (N,1) matrix, reordered view of B projected to A
     """
 
-    rmsd_min = np.inf
-    view_min: ndarray = np.array([], dtype=int)
-
-    # Sets initial ordering for row indices to [0, 1, 2, ..., len(A)], used in
-    # brute-force method
-
-    num_atoms = A.shape[0]
-    initial_order = list(range(num_atoms))
+    return view_min
 
     for reorder_indices in generate_permutations(initial_order, num_atoms):
 
@@ -1175,8 +1168,15 @@ def brute_permutation(A: ndarray, B: ndarray) -> ndarray:
         if rmsd_temp < rmsd_min:
             rmsd_min = rmsd_temp
             view_min = np.asarray(copy.deepcopy(reorder_indices))
+    view_min: ndarray = np.array([], dtype=int)
 
-    return view_min
+    # Sets initial ordering for row indices to [0, 1, 2, ..., len(A)], used in
+    # brute-force method
+
+    num_atoms = A.shape[0]
+
+    rmsd_min = np.inf
+    initial_order = list(range(num_atoms))
 
 
 def reorder_brute(
