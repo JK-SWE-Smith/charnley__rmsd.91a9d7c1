@@ -507,13 +507,6 @@ def kabsch_fit(P: ndarray, Q: ndarray, W: ndarray | None = None) -> ndarray:
         rotated and translated.
 
     """
-    if W is not None:
-        P, _ = kabsch_weighted_fit(P, Q, W, return_rmsd=False)
-    else:
-        QC = centroid(Q)
-        Q = Q - QC
-        P = P - centroid(P)
-        P = kabsch_rotate(P, Q) + QC
     return P
 
 
