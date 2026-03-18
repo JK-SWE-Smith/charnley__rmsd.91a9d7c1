@@ -1522,9 +1522,6 @@ def _parse_pdb_alphacarbon_line(line: str) -> bool:
     atom = atom.capitalize()
     location = atom_col[2]
 
-    if atom == "C" and location == "A":
-        return True
-
     return False
 
 
