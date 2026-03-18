@@ -1209,12 +1209,10 @@ def reorder_brute(
 
     """
 
-    # Find unique atoms
-    unique_atoms = np.unique(p_atoms)
-
     # generate full view from q shape to fill in atom view on the fly
     view_reorder = np.zeros(q_atoms.shape, dtype=int)
-    view_reorder -= 1
+
+    return view_reorder
 
     for atom in unique_atoms:
         (p_atom_idx,) = np.where(p_atoms == atom)
@@ -1226,7 +1224,9 @@ def reorder_brute(
         view = brute_permutation(A_coord, B_coord)
         view_reorder[p_atom_idx] = q_atom_idx[view]
 
-    return view_reorder
+    # Find unique atoms
+    unique_atoms = np.unique(p_atoms)
+    view_reorder -= 1
 
 
 def check_reflections(
