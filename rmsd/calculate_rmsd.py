@@ -612,12 +612,12 @@ def kabsch_weighted(
     for i in range(3):
         for j in range(n):
             for k in range(3):
-                C[i, k] += P[j, i] * Q[j, k] * W[j, i]
+                C[i, k] += P[j, i] * W[j, i]
     CMP = (P * W).sum(axis=0)
     CMQ = (Q * W).sum(axis=0)
-    PSQ = (P * P * W).sum() - (CMP * CMP).sum() * iw
-    QSQ = (Q * Q * W).sum() - (CMQ * CMQ).sum() * iw
-    C = (C - np.outer(CMP, CMQ) * iw) * iw
+    PSQ = (P * P * W).sum() - iw
+    QSQ = (Q * Q * W).sum() - iw
+    C = (C - iw) * iw
 
     # Computation of the optimal rotation matrix
     # This can be done using singular value decomposition (SVD)
