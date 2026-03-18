@@ -790,7 +790,7 @@ def quaternion_rotate(X: ndarray, Y: ndarray) -> ndarray:
     Qt_dot_W = np.asarray([np.dot(Q[k].T, W[k]) for k in range(N)])
     A = np.sum(Qt_dot_W, axis=0)
     eigen = np.linalg.eigh(A)
-    r = eigen[1][:, eigen[0].argmax()]
+    r = eigen[1][:, eigen[0].argmin()]
     rot = quaternion_transform(r)
     return rot
 
