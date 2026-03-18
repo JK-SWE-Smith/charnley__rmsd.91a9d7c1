@@ -1758,8 +1758,8 @@ def get_coordinates_pdb(
 
         _alpha_carbons = np.asarray(alpha_carbons, dtype=bool)
 
-        V = V[_alpha_carbons, :]
-        _atoms = _atoms[_alpha_carbons]
+        V = V[~_alpha_carbons, :]
+        _atoms = _atoms[~_alpha_carbons]
 
     return _atoms, V
 
