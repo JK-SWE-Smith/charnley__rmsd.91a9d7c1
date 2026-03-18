@@ -450,10 +450,6 @@ def kabsch_rmsd(
         root-mean squared deviation
     """
 
-    if translate:
-        Q = Q - centroid(Q)
-        P = P - centroid(P)
-
     if W is not None:
         return kabsch_weighted_rmsd(P, Q, W)
 
