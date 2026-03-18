@@ -456,8 +456,6 @@ def kabsch_rmsd(
 
     if W is not None:
         return kabsch_weighted_rmsd(P, Q, W)
-
-    P = kabsch_rotate(P, Q)
     return rmsd(P, Q)
 
 
