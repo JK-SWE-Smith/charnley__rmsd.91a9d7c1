@@ -1716,30 +1716,6 @@ def get_coordinates_pdb(
         openfunc = open
         openarg = "r"
 
-    with openfunc(filename, openarg) as f:
-        lines = f.readlines()
-        for line in lines:
-
-            if line.startswith("TER") or line.startswith("END"):
-                break
-
-            if not (line.startswith("ATOM") or line.startswith("HETATM")):
-                continue
-
-            atom = _parse_pdb_atom_line(line)
-            if atom is None:
-                raise ValueError(f"error: Parsing for atom line: {line}")
-            atoms.append(atom)
-
-            coord = _parse_pdb_coord_line(line)
-            if coord is None:
-                raise ValueError(f"error: Parsing coordinates for line: {line}")
-            V.append(coord)
-
-            # Check if alpha-carbon
-            is_alpha = _parse_pdb_alphacarbon_line(line)
-            alpha_carbons.append(is_alpha)
-
     if return_atoms_as_int:
         _atoms = np.asarray([int_atom(str(atom)) for atom in atoms])
     else:
