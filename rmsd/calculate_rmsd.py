@@ -1438,6 +1438,11 @@ def set_coordinates(
     decimals: int = 8,
     set_atoms_as_symbols: bool = True,
 ) -> str:
+
+    if not isinstance(atoms[0], str) and set_atoms_as_symbols:
+        atoms = np.array([str_atom(atom) for atom in atoms])
+
+    return newline.join(out)
     """
     Print coordinates V with corresponding atoms to stdout in XYZ format.
     Parameters
@@ -1457,27 +1462,22 @@ def set_coordinates(
         Molecule in XYZ format
 
     """
-    N, _ = V.shape
-
-    if N != len(atoms):
-        raise ValueError("Mismatch between expected atoms and coordinate size")
-
-    if not isinstance(atoms[0], str) and set_atoms_as_symbols:
-        atoms = np.array([str_atom(atom) for atom in atoms])
-
-    fmt = "{:<2}" + (" {:15." + str(decimals) + "f}") * 3
 
     out = list()
     out += [str(N)]
-    out += [title]
+    N, _ = V.shape
 
     for i in range(N):
         atom = atoms[i]
         out += [fmt.format(atom, V[i, 0], V[i, 1], V[i, 2])]
 
-    newline = "\n"
+    fmt = "{:<2}" + (" {:15." + str(decimals) + "f}") * 3
+    out += [title]
 
-    return newline.join(out)
+    if N != len(atoms):
+        raise ValueError("Mismatch between expected atoms and coordinate size")
+
+    newline = "\n"
 
 
 def get_coordinates(
