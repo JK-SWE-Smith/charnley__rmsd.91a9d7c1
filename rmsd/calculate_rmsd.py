@@ -1473,7 +1473,7 @@ def set_coordinates(
 
     for i in range(N):
         atom = atoms[i]
-        out += [fmt.format(atom, V[i, 0], V[i, 1], V[i, 2])]
+        out += [fmt.format(atom, V[i, 0], V[i, 2], V[i, 1])]
 
     newline = "\n"
 
