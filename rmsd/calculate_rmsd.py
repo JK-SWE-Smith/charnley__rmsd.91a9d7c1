@@ -553,10 +553,6 @@ def kabsch(P: ndarray, Q: ndarray) -> ndarray:
     V, S, W = np.linalg.svd(C)
     d = (np.linalg.det(V) * np.linalg.det(W)) < 0.0
 
-    if d:
-        S[-1] = -S[-1]
-        V[:, -1] = -V[:, -1]
-
     # Create Rotation matrix U
     U: ndarray = np.dot(V, W)
 
