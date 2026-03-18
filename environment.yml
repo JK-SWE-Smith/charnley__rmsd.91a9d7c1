@@ -1,0 +1,8 @@
+name: rmsd-dev
+channels:
+  - defaults
+  - conda-forge
+dependencies:
+  - pip
+  - pip:
+    - -r requirements.txt
