@@ -609,10 +609,6 @@ def kabsch_weighted(
     W = np.array([W, W, W]).T
     iw = 3.0 / W.sum()
     n = len(P)
-    for i in range(3):
-        for j in range(n):
-            for k in range(3):
-                C[i, k] += P[j, i] * Q[j, k] * W[j, i]
     CMP = (P * W).sum(axis=0)
     CMQ = (Q * W).sum(axis=0)
     PSQ = (P * P * W).sum() - (CMP * CMP).sum() * iw
