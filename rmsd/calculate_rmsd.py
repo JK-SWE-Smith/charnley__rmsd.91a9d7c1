@@ -2092,216 +2092,189 @@ See https://github.com/charnley/rmsd for citation information
     return args
 
 
-def main(args: list[str] | None = None) -> str:
-
+def main(args: (list[str] | None)=None) -> str:
+    """TODO: Implement this function"""
     # Parse arguments
-    settings = parse_arguments(args)
+    params = parse_arguments(arguments=args)
 
-    # Define the read function
-    if settings.format == FORMAT_XYZ:
-        get_coordinates = partial(
-            get_coordinates_xyz, is_gzip=settings.format_is_gzip, return_atoms_as_int=True
+    # Load structure A
+    atoms_a, coords_a = get_coordinates(
+        Path(params.structure_a),
+        params.format,
+        is_gzip=params.format_is_gzip,
+        return_atoms_as_int=True,
+    )
+
+    # Load structure B
+    atoms_b, coords_b = get_coordinates(
+        Path(params.structure_b),
+        params.format,
+        is_gzip=params.format_is_gzip,
+        return_atoms_as_int=True,
+    )
+
+    # Check that structures have same number of atoms
+    if atoms_a.shape[0] != atoms_b.shape[0]:
+        print(f"Error: Structure A has {atoms_a.shape[0]} atoms, but Structure B has {atoms_b.shape[0]} atoms")
+        sys.exit(1)
+
+    # Initialize mask for all atoms
+    keep_mask = np.ones(atoms_a.shape[0], dtype=bool)
+
+    # Filter for alpha carbons (only for PDB)
+    if params.only_alpha_carbons:
+        # Re-read to get alpha carbon info
+        _, coords_a_pdb = get_coordinates(
+            Path(params.structure_a),
+            params.format,
+            is_gzip=params.format_is_gzip,
+            return_atoms_as_int=False,
+            only_alpha_carbon=True,
         )
-
-    elif settings.format == FORMAT_PDB:
-        get_coordinates = partial(
-            get_coordinates_pdb,
-            is_gzip=settings.format_is_gzip,
+        _, coords_b_pdb = get_coordinates(
+            Path(params.structure_b),
+            params.format,
+            is_gzip=params.format_is_gzip,
+            return_atoms_as_int=False,
+            only_alpha_carbon=True,
+        )
+        # Get atoms with alpha carbon filter
+        atoms_a, coords_a = get_coordinates(
+            Path(params.structure_a),
+            params.format,
+            is_gzip=params.format_is_gzip,
             return_atoms_as_int=True,
-            only_alpha_carbon=settings.only_alpha_carbons,
+            only_alpha_carbon=True,
         )
-    else:
-        print(f"Unknown format: {settings.format}")
+        atoms_b, coords_b = get_coordinates(
+            Path(params.structure_b),
+            params.format,
+            is_gzip=params.format_is_gzip,
+            return_atoms_as_int=True,
+            only_alpha_carbon=True,
+        )
+        # Reset keep_mask for new atom count
+        keep_mask = np.ones(atoms_a.shape[0], dtype=bool)
+
+    # Ignore hydrogens
+    if params.ignore_hydrogen:
+        keep_mask = keep_mask & (atoms_a != 1)
+        atoms_a = atoms_a[keep_mask]
+        coords_a = coords_a[keep_mask]
+        atoms_b = atoms_b[keep_mask]
+        coords_b = coords_b[keep_mask]
+
+    # Remove specific indices
+    if params.remove_idx is not None:
+        remove_idx = np.array(params.remove_idx)
+        keep_mask = np.ones(atoms_a.shape[0], dtype=bool)
+        keep_mask[remove_idx] = False
+        atoms_a = atoms_a[keep_mask]
+        coords_a = coords_a[keep_mask]
+        atoms_b = atoms_b[keep_mask]
+        coords_b = coords_b[keep_mask]
+
+    # Add only specific indices
+    if params.add_idx is not None:
+        add_idx = np.array(params.add_idx)
+        atoms_a = atoms_a[add_idx]
+        coords_a = coords_a[add_idx]
+        atoms_b = atoms_b[add_idx]
+        coords_b = coords_b[add_idx]
+
+    # Check that structures still have same number of atoms after filtering
+    if atoms_a.shape[0] != atoms_b.shape[0]:
+        print(f"Error: After filtering, Structure A has {atoms_a.shape[0]} atoms, but Structure B has {atoms_b.shape[0]} atoms")
         sys.exit(1)
 
-    # As default, load the extension as format
-    # Parse pdb.gz and xyz.gz as pdb and xyz formats
-    try:
-        p_atoms, p_coord = get_coordinates(
-            settings.structure_a,
-        )
-
-        q_atoms, q_coord = get_coordinates(
-            settings.structure_b,
-        )
-    except ValueError as e:
-        print(f"error: {e}")
-        sys.exit(1)
-
-    p_size = p_coord.shape[0]
-    q_size = q_coord.shape[0]
-
-    if not p_size == q_size:
-        print("error: Structures not same size")
-        sys.exit()
-
-    if np.count_nonzero(p_atoms != q_atoms) and not settings.reorder:
-        msg = """
-error: Atoms are not in the same order.
-
-Use --reorder to align the atoms (can be expensive for large structures).
-
-Please see --help or documentation for more information or
-https://github.com/charnley/rmsd for further examples.
-"""
-        print(msg)
-        sys.exit()
-
-    # Typing
-    index: set[int] | list[int] | ndarray
-
-    # Set local view
-    p_view: ndarray | None = None
-    q_view: ndarray | None = None
-    use_view: bool = True
-
-    if settings.ignore_hydrogen:
-        (p_view,) = np.where(p_atoms != 1)
-        (q_view,) = np.where(q_atoms != 1)
-
-    elif settings.remove_idx:
-        index = np.array(list(set(range(p_size)) - set(settings.remove_idx)))
-        p_view = index
-        q_view = index
-
-    elif settings.add_idx:
-        p_view = settings.add_idx
-        q_view = settings.add_idx
-
-    else:
-        use_view = False
-
-    # Set local view
-    if use_view:
-        p_coord_sub = copy.deepcopy(p_coord[p_view])
-        q_coord_sub = copy.deepcopy(q_coord[q_view])
-        p_atoms_sub = copy.deepcopy(p_atoms[p_view])
-        q_atoms_sub = copy.deepcopy(q_atoms[q_view])
-
-    else:
-        p_coord_sub = copy.deepcopy(p_coord)
-        q_coord_sub = copy.deepcopy(q_coord)
-        p_atoms_sub = copy.deepcopy(p_atoms)
-        q_atoms_sub = copy.deepcopy(q_atoms)
-
-    # Recenter to centroid
-    p_cent_sub = centroid(p_coord_sub)
-    q_cent_sub = centroid(q_coord_sub)
-    p_coord_sub -= p_cent_sub
-    q_coord_sub -= q_cent_sub
-
-    rmsd_method: RmsdCallable
-    reorder_method: ReorderCallable | None
-
-    # set rotation method
-    if settings.rotation == METHOD_KABSCH:
-        rmsd_method = kabsch_rmsd
-    elif settings.rotation == METHOD_QUATERNION:
-        rmsd_method = quaternion_rmsd
-    else:
-        rmsd_method = rmsd
-
-    # set reorder method
+    # Set up reorder method
     reorder_method = None
-    if settings.reorder_method == REORDER_QML:
-        reorder_method = reorder_similarity
-    elif settings.reorder_method == REORDER_HUNGARIAN:
-        reorder_method = reorder_hungarian
-    elif settings.reorder_method == REORDER_INERTIA_HUNGARIAN:
-        reorder_method = reorder_inertia_hungarian
-    elif settings.reorder_method == REORDER_BRUTE:
-        reorder_method = reorder_brute  # pragma: no cover
-    elif settings.reorder_method == REORDER_DISTANCE:
-        reorder_method = reorder_distance
+    if params.reorder:
+        if params.reorder_method == REORDER_NONE:
+            pass
+        elif params.reorder_method == REORDER_HUNGARIAN:
+            reorder_method = reorder_hungarian
+        elif params.reorder_method == REORDER_INERTIA_HUNGARIAN:
+            reorder_method = reorder_inertia_hungarian
+        elif params.reorder_method == REORDER_QML:
+            reorder_method = reorder_similarity
+        elif params.reorder_method == REORDER_DISTANCE:
+            reorder_method = reorder_distance
+        elif params.reorder_method == REORDER_BRUTE:
+            reorder_method = reorder_brute
 
-    # Save the resulting RMSD
-    result_rmsd: float | None = None
+    # Set up rotation method
+    if params.rotation == METHOD_KABSCH:
+        rmsd_method = kabsch_rmsd
+    elif params.rotation == METHOD_QUATERNION:
+        rmsd_method = quaternion_rmsd
+    elif params.rotation == METHOD_NOROTATION:
+        rmsd_method = rmsd
+    else:
+        rmsd_method = kabsch_rmsd
 
-    # Collect changes to be done on q coords
-    q_swap = None
-    q_reflection = None
-    q_review = None
-
-    if settings.use_reflections:
-
-        result_rmsd, q_swap, q_reflection, q_review = check_reflections(
-            p_atoms_sub,
-            q_atoms_sub,
-            p_coord_sub,
-            q_coord_sub,
+    # Apply reflections if requested
+    if params.use_reflections or params.use_reflections_keep_stereo:
+        keep_stereo = params.use_reflections_keep_stereo
+        min_rmsd, min_swap, min_reflection, min_review = check_reflections(
+            atoms_a,
+            atoms_b,
+            coords_a,
+            coords_b,
             reorder_method=reorder_method,
             rmsd_method=rmsd_method,
+            keep_stereo=keep_stereo,
         )
+        # Apply the best transformation
+        coords_b = coords_b[:, min_swap]
+        coords_b = np.dot(coords_b, np.diag(min_reflection))
+        coords_b -= centroid(coords_b)
+        
+        if reorder_method is not None:
+            coords_b = coords_b[min_review]
+            atoms_b = atoms_b[min_review]
+        
+        result_rmsd = min_rmsd
+    else:
+        # No reflections, apply normal reordering and rotation
+        if reorder_method is not None:
+            review = reorder_method(atoms_a, atoms_b, coords_a, coords_b)
+            coords_b = coords_b[review]
+            atoms_b = atoms_b[review]
 
-    elif settings.use_reflections_keep_stereo:
+        # Calculate RMSD with rotation
+        result_rmsd = rmsd_method(coords_a, coords_b)
 
-        result_rmsd, q_swap, q_reflection, q_review = check_reflections(
-            p_atoms_sub,
-            q_atoms_sub,
-            p_coord_sub,
-            q_coord_sub,
-            reorder_method=reorder_method,
-            rmsd_method=rmsd_method,
-            keep_stereo=True,
+    # Output
+    output_string = f"{result_rmsd:.6f}"
+
+    # Print transformed structure B if requested
+    if params.output:
+        # Center structures on centroid
+        centroid_a = centroid(coords_a)
+        coords_a_centered = coords_a - centroid_a
+        
+        # Get rotation matrix to align B to A
+        if params.rotation == METHOD_KABSCH:
+            U = kabsch(coords_b, coords_a)
+            coords_b_rotated = np.dot(coords_b, U)
+        elif params.rotation == METHOD_QUATERNION:
+            rot = quaternion_rotate(coords_b, coords_a)
+            coords_b_rotated = np.dot(coords_b, rot)
+        else:
+            coords_b_rotated = coords_b
+        
+        coords_b_centered = coords_b_rotated - centroid(coords_b_rotated)
+        
+        # Print in XYZ format
+        output_xyz = set_coordinates(
+            atoms_a,
+            coords_b_centered,
+            title=f"RMSD: {result_rmsd:.6f}",
         )
+        print(output_xyz)
 
-    elif settings.reorder:
-
-        assert reorder_method is not None, "Cannot reorder without selecting --reorder method"
-        q_review = reorder_method(p_atoms_sub, q_atoms_sub, p_coord_sub, q_coord_sub)
-
-    # If there is a reorder, then apply before print
-    if q_review is not None:
-
-        q_atoms_sub = q_atoms_sub[q_review]
-        q_coord_sub = q_coord_sub[q_review]
-
-        assert all(
-            p_atoms_sub == q_atoms_sub
-        ), "error: Structure not aligned. Please submit bug report at http://github.com/charnley/rmsd"
-
-    # Calculate the RMSD value
-    if result_rmsd is None:
-        result_rmsd = rmsd_method(p_coord_sub, q_coord_sub)
-
-    # print result
-    if settings.output:
-
-        if q_swap is not None:
-            q_coord_sub = q_coord_sub[:, q_swap]
-
-        if q_reflection is not None:
-            q_coord_sub = np.dot(q_coord_sub, np.diag(q_reflection))
-
-        U = kabsch(q_coord_sub, p_coord_sub)
-
-        if settings.print_only_rmsd_atoms or not use_view:
-            q_coord_sub = np.dot(q_coord_sub, U)
-            q_coord_sub += p_cent_sub
-            return set_coordinates(
-                q_atoms_sub,
-                q_coord_sub,
-                title=f"Rotated '{settings.structure_b}' to match '{settings.structure_a}', with a RMSD of {result_rmsd:.8f}",
-            )
-
-        # Swap, reflect, rotate and re-center on the full atom and coordinate set
-        q_coord -= q_cent_sub
-
-        if q_swap is not None:
-            q_coord = q_coord[:, q_swap]
-
-        if q_reflection is not None:
-            q_coord = np.dot(q_coord, np.diag(q_reflection))
-
-        q_coord = np.dot(q_coord, U)
-        q_coord += p_cent_sub
-        return set_coordinates(
-            q_atoms,
-            q_coord,
-            title=f"Rotated {settings.structure_b} to match {settings.structure_a}, with RMSD of {result_rmsd:.8f}",
-        )
-
-    return str(result_rmsd)
+    return output_string
 
 
 if __name__ == "__main__":
