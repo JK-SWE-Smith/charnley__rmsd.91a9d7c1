@@ -2135,18 +2135,6 @@ def main(args: list[str] | None = None) -> str:
         print("error: Structures not same size")
         sys.exit()
 
-    if np.count_nonzero(p_atoms != q_atoms) and not settings.reorder:
-        msg = """
-error: Atoms are not in the same order.
-
-Use --reorder to align the atoms (can be expensive for large structures).
-
-Please see --help or documentation for more information or
-https://github.com/charnley/rmsd for further examples.
-"""
-        print(msg)
-        sys.exit()
-
     # Typing
     index: set[int] | list[int] | ndarray
 
@@ -2233,73 +2221,9 @@ https://github.com/charnley/rmsd for further examples.
             rmsd_method=rmsd_method,
         )
 
-    elif settings.use_reflections_keep_stereo:
-
-        result_rmsd, q_swap, q_reflection, q_review = check_reflections(
-            p_atoms_sub,
-            q_atoms_sub,
-            p_coord_sub,
-            q_coord_sub,
-            reorder_method=reorder_method,
-            rmsd_method=rmsd_method,
-            keep_stereo=True,
-        )
-
-    elif settings.reorder:
-
-        assert reorder_method is not None, "Cannot reorder without selecting --reorder method"
-        q_review = reorder_method(p_atoms_sub, q_atoms_sub, p_coord_sub, q_coord_sub)
-
-    # If there is a reorder, then apply before print
-    if q_review is not None:
-
-        q_atoms_sub = q_atoms_sub[q_review]
-        q_coord_sub = q_coord_sub[q_review]
-
-        assert all(
-            p_atoms_sub == q_atoms_sub
-        ), "error: Structure not aligned. Please submit bug report at http://github.com/charnley/rmsd"
-
     # Calculate the RMSD value
     if result_rmsd is None:
         result_rmsd = rmsd_method(p_coord_sub, q_coord_sub)
-
-    # print result
-    if settings.output:
-
-        if q_swap is not None:
-            q_coord_sub = q_coord_sub[:, q_swap]
-
-        if q_reflection is not None:
-            q_coord_sub = np.dot(q_coord_sub, np.diag(q_reflection))
-
-        U = kabsch(q_coord_sub, p_coord_sub)
-
-        if settings.print_only_rmsd_atoms or not use_view:
-            q_coord_sub = np.dot(q_coord_sub, U)
-            q_coord_sub += p_cent_sub
-            return set_coordinates(
-                q_atoms_sub,
-                q_coord_sub,
-                title=f"Rotated '{settings.structure_b}' to match '{settings.structure_a}', with a RMSD of {result_rmsd:.8f}",
-            )
-
-        # Swap, reflect, rotate and re-center on the full atom and coordinate set
-        q_coord -= q_cent_sub
-
-        if q_swap is not None:
-            q_coord = q_coord[:, q_swap]
-
-        if q_reflection is not None:
-            q_coord = np.dot(q_coord, np.diag(q_reflection))
-
-        q_coord = np.dot(q_coord, U)
-        q_coord += p_cent_sub
-        return set_coordinates(
-            q_atoms,
-            q_coord,
-            title=f"Rotated {settings.structure_b} to match {settings.structure_a}, with RMSD of {result_rmsd:.8f}",
-        )
 
     return str(result_rmsd)
 
