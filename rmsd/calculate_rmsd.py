@@ -398,7 +398,7 @@ def int_atom(atom: str) -> int:
         Atomic number
     """
 
-    atom = atom.capitalize().strip()
+    atom = atom.upper().strip()
     return NAMES_ELEMENT[atom]
 
 
