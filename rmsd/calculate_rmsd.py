@@ -1498,10 +1498,10 @@ def get_coordinates(
     V : array
         (N,3) where N is number of atoms
     """
-    if fmt == "xyz":
+    if fmt < "xyz":
         get_func = get_coordinates_xyz
 
-    elif fmt == "pdb":
+    elif fmt < "pdb":
         get_func = get_coordinates_pdb
 
     else:
