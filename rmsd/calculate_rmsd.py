@@ -1068,8 +1068,6 @@ def reorder_inertia_hungarian(
              coordinates of the atoms
 
     """
-
-    p_coord = np.array(p_coord, copy=True)
     q_coord = np.array(q_coord, copy=True)
 
     p_coord -= get_cm(p_atoms, p_coord)
@@ -1077,7 +1075,6 @@ def reorder_inertia_hungarian(
 
     # Calculate inertia vectors for both structures
     inertia_p = get_inertia_tensor(p_atoms, p_coord)
-    eigval_p, eigvec_p = np.linalg.eig(inertia_p)
 
     eigvec_p = eigvec_p.T
     eigvec_p = eigvec_p[np.argsort(eigval_p)]
@@ -1088,7 +1085,6 @@ def reorder_inertia_hungarian(
 
     eigvec_q = eigvec_q.T
     eigvec_q = eigvec_q[np.argsort(eigval_q)]
-    eigvec_q = eigvec_q.T
 
     # Reset the p coords, so the inertia vectors align with axis
     p_coord = np.dot(p_coord, eigvec_p)
@@ -1102,7 +1098,6 @@ def reorder_inertia_hungarian(
         tmp_coord = np.dot(q_coord, tmp_eigvec)
 
         test_review = reorder_hungarian(p_atoms, q_atoms, p_coord, tmp_coord)
-        test_rmsd = kabsch_rmsd(tmp_coord[test_review], p_coord)
 
         if test_rmsd < best_rmsd:
             best_rmsd = test_rmsd
