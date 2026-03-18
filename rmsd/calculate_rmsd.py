@@ -916,58 +916,59 @@ def reorder_similarity(
     return view_reorder
 
 
-def reorder_distance(
-    p_atoms: ndarray,
-    q_atoms: ndarray,
-    p_coord: ndarray,
-    q_coord: ndarray,
-    **kwargs: Any,
-) -> ndarray:
+def reorder_distance(p_atoms: ndarray, q_atoms: ndarray, p_coord: ndarray,
+    q_coord: ndarray, **kwargs: Any) -> ndarray:
     """
     Re-orders the input atom list and xyz coordinates by atom type and then by
     distance of each atom from the centroid.
 
     Parameters
     ----------
-    atoms : array
+    p_atoms : array
         (N,1) matrix, where N is points holding the atoms' names
-    coord : array
+    q_atoms : array
+        (N,1) matrix, where N is points holding the atoms' names
+    p_coord : array
+        (N,D) matrix, where N is points and D is dimension
+    q_coord : array
         (N,D) matrix, where N is points and D is dimension
 
     Returns
     -------
-    atoms_reordered : array
-        (N,1) matrix, where N is points holding the ordered atoms' names
-    coords_reordered : array
-        (N,D) matrix, where N is points and D is dimension (rows re-ordered)
+    view_reorder : array
+        (N,1) matrix, reordered indexes of atom alignment based on the
+        coordinates of the atoms
     """
-
     # Find unique atoms
     unique_atoms = np.unique(p_atoms)
-
-    # generate full view from q shape to fill in atom view on the fly
+    
+    # Calculate centroids
+    p_centroid = centroid(p_coord)
+    q_centroid = centroid(q_coord)
+    
+    # Calculate distances from centroid for each atom
+    p_distances = np.linalg.norm(p_coord - p_centroid, axis=1)
+    q_distances = np.linalg.norm(q_coord - q_centroid, axis=1)
+    
+    # Generate full view from q shape to fill in atom view on the fly
     view_reorder = np.zeros(q_atoms.shape, dtype=int)
-
+    
     for atom in unique_atoms:
-
-        (p_atom_idx,) = np.where(p_atoms == atom)
-        (q_atom_idx,) = np.where(q_atoms == atom)
-
-        A_coord = p_coord[p_atom_idx]
-        B_coord = q_coord[q_atom_idx]
-
-        # Calculate distance from each atom to centroid
-        A_norms = np.linalg.norm(A_coord, axis=1)
-        B_norms = np.linalg.norm(B_coord, axis=1)
-
-        reorder_indices_A = np.argsort(A_norms)
-        reorder_indices_B = np.argsort(B_norms)
-
-        # Project the order of P onto Q
-        translator = np.argsort(reorder_indices_A)
-        view = reorder_indices_B[translator]
-        view_reorder[p_atom_idx] = q_atom_idx[view]
-
+        # Get indices of this atom type in both structures
+        p_atom_idx = np.where(p_atoms == atom)[0]
+        q_atom_idx = np.where(q_atoms == atom)[0]
+        
+        # Get distances for this atom type
+        p_dist_atom = p_distances[p_atom_idx]
+        q_dist_atom = q_distances[q_atom_idx]
+        
+        # Sort by distance and get the ordering
+        p_order = np.argsort(p_dist_atom)
+        q_order = np.argsort(q_dist_atom)
+        
+        # Create mapping from p to q indices
+        view_reorder[p_atom_idx] = q_atom_idx[q_order[p_order]]
+    
     return view_reorder
 
 
