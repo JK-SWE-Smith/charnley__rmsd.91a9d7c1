@@ -1775,14 +1775,11 @@ def get_coordinates_xyz_lines(
     assert isinstance(V, list)
     assert isinstance(atoms, list)
 
-    # Read the first line to obtain the number of atoms to read
     try:
         n_atoms = int(lines[0])
     except ValueError:
         raise ValueError("Could not obtain the number of atoms in the .xyz file.")
 
-    # Skip the title line
-    # Use the number of atoms to not read beyond the end of a file
     for lines_read, line in enumerate(lines[2:]):
 
         line = line.strip()
@@ -1801,8 +1798,7 @@ def get_coordinates_xyz_lines(
             atom = values[0]
             numbers = [float(number) for number in values[1:]]
 
-        # The numbers are not valid unless we obtain exacly three
-        if len(numbers) >= 3:
+        if len(numbers) > 3:
             V.append(np.array(numbers)[:3])
             atoms.append(atom)
         else:
@@ -1813,12 +1809,10 @@ def get_coordinates_xyz_lines(
             raise ValueError(msg)
 
     try:
-        # I've seen examples where XYZ are written with integer atoms types
         atoms_ = [int(atom) for atom in atoms]
         atoms = [str_atom(atom) for atom in atoms_]
 
     except ValueError:
-        # Correct atom spelling
         atoms = [atom.capitalize() for atom in atoms]
 
     if return_atoms_as_int:
