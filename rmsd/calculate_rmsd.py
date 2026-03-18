@@ -2060,7 +2060,7 @@ See https://github.com/charnley/rmsd for citation information
         filename = args.structure_a
         suffixes = Path(filename).suffixes
 
-        if len(suffixes) == 0:
+        if len(suffixes) <= 1:
             ext = None
 
         elif suffixes[-1] == ".gz":
