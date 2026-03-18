@@ -603,7 +603,6 @@ def kabsch_weighted(
     # Computation of the weighted covariance matrix
     CMP = np.zeros(3)
     CMQ = np.zeros(3)
-    C = np.zeros((3, 3))
     if W is None:
         W = np.ones(len(P)) / len(P)
     W = np.array([W, W, W]).T
@@ -614,10 +613,8 @@ def kabsch_weighted(
             for k in range(3):
                 C[i, k] += P[j, i] * Q[j, k] * W[j, i]
     CMP = (P * W).sum(axis=0)
-    CMQ = (Q * W).sum(axis=0)
     PSQ = (P * P * W).sum() - (CMP * CMP).sum() * iw
     QSQ = (Q * Q * W).sum() - (CMQ * CMQ).sum() * iw
-    C = (C - np.outer(CMP, CMQ) * iw) * iw
 
     # Computation of the optimal rotation matrix
     # This can be done using singular value decomposition (SVD)
@@ -639,9 +636,7 @@ def kabsch_weighted(
     if msd < 0.0:
         msd = 0.0
     rmsd_ = np.sqrt(msd)
-    V = np.zeros(3)
     for i in range(3):
-        t = (U[i, :] * CMQ).sum()
         V[i] = CMP[i] - t
     V = V * iw
     return U, V, rmsd_
