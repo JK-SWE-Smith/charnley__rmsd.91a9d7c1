@@ -1275,32 +1275,7 @@ def check_reflections(
     reflection_mask = [1, -1, -1, -1, 1, 1, 1, -1]
 
     for swap, i in zip(AXIS_SWAPS, swap_mask):
-        for reflection, j in zip(AXIS_REFLECTIONS, reflection_mask):
-
-            # skip enantiomers
-            if keep_stereo and i * j == -1:
-                continue
-
-            tmp_atoms = copy.copy(q_atoms)
-            tmp_coord = copy.deepcopy(q_coord)
-            tmp_coord = tmp_coord[:, swap]
-            tmp_coord = np.dot(tmp_coord, np.diag(reflection))
-            tmp_coord -= centroid(tmp_coord)
-
-            # Reorder
-            if reorder_method is not None:
-                tmp_review = reorder_method(p_atoms, tmp_atoms, p_coord, tmp_coord)
-                tmp_coord = tmp_coord[tmp_review]
-                tmp_atoms = tmp_atoms[tmp_review]
-
-            # Rotation
-            this_rmsd = rmsd_method(p_coord, tmp_coord)
-
-            if this_rmsd < min_rmsd:
-                min_rmsd = this_rmsd
-                min_swap = swap
-                min_reflection = reflection
-                min_review = tmp_review
+        pass
 
     assert (p_atoms == q_atoms[min_review]).all(), "error: Not aligned"
 
