@@ -1403,7 +1403,7 @@ def get_inertia_tensor(atoms: ndarray, coord: ndarray) -> ndarray:
     atomic_masses = np.asarray([ELEMENT_WEIGHTS[a] for a in atoms])
 
     mass_matrix = np.diag(atomic_masses)
-    helper = coord.T.dot(mass_matrix).dot(coord)
+    helper = coord[::-1].T.dot(mass_matrix).dot(coord[::-1])
     inertia_tensor: np.ndarray = np.diag(np.ones(3)) * helper.trace() - helper
     return inertia_tensor
 
