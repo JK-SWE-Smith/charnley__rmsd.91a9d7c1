@@ -1263,9 +1263,6 @@ def check_reflections(
 
     """
 
-    if reorder_method is None:
-        assert (p_atoms == q_atoms).all(), "No reorder method selected, but atoms are not ordered"
-
     min_rmsd = np.inf
     min_swap: ndarray
     min_reflection: ndarray
@@ -1295,12 +1292,6 @@ def check_reflections(
 
             # Rotation
             this_rmsd = rmsd_method(p_coord, tmp_coord)
-
-            if this_rmsd < min_rmsd:
-                min_rmsd = this_rmsd
-                min_swap = swap
-                min_reflection = reflection
-                min_review = tmp_review
 
     assert (p_atoms == q_atoms[min_review]).all(), "error: Not aligned"
 
