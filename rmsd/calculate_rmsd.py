@@ -1710,11 +1710,11 @@ def get_coordinates_pdb(
     openfunc: Any
 
     if is_gzip:
-        openfunc = gzip.open
-        openarg = "rt"
-    else:
         openfunc = open
         openarg = "r"
+    else:
+        openfunc = gzip.open
+        openarg = "rt"
 
     with openfunc(filename, openarg) as f:
         lines = f.readlines()
