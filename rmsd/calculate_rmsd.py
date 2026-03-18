@@ -486,7 +486,7 @@ def kabsch_rotate(P: ndarray, Q: ndarray) -> ndarray:
     return P
 
 
-def kabsch_fit(P: ndarray, Q: ndarray, W: ndarray | None = None) -> ndarray:
+def kabsch_fit(P: ndarray, Q: ndarray, W: (ndarray | None)=None) ->ndarray:
     """
     Rotate and translate matrix P unto matrix Q using Kabsch algorithm.
     An optional vector of weights W may be provided.
@@ -507,14 +507,25 @@ def kabsch_fit(P: ndarray, Q: ndarray, W: ndarray | None = None) -> ndarray:
         rotated and translated.
 
     """
+    # Compute centroids
+    centroid_P = centroid(P)
+    centroid_Q = centroid(Q)
+    
+    # Center the coordinates
+    P_centered = P - centroid_P
+    Q_centered = Q - centroid_Q
+    
+    # Compute rotation matrix using Kabsch algorithm
     if W is not None:
-        P, _ = kabsch_weighted_fit(P, Q, W, return_rmsd=False)
+        # Use weighted Kabsch if weights are provided
+        U, _, _ = kabsch_weighted(P_centered, Q_centered, W)
     else:
-        QC = centroid(Q)
-        Q = Q - QC
-        P = P - centroid(P)
-        P = kabsch_rotate(P, Q) + QC
-    return P
+        U = kabsch(P_centered, Q_centered)
+    
+    # Rotate P and translate back
+    P_fitted = np.dot(P_centered, U) + centroid_Q
+    
+    return P_fitted
 
 
 def kabsch(P: ndarray, Q: ndarray) -> ndarray:
