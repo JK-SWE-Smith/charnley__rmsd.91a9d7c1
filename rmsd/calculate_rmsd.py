@@ -2114,20 +2114,6 @@ def main(args: list[str] | None = None) -> str:
         print(f"Unknown format: {settings.format}")
         sys.exit(1)
 
-    # As default, load the extension as format
-    # Parse pdb.gz and xyz.gz as pdb and xyz formats
-    try:
-        p_atoms, p_coord = get_coordinates(
-            settings.structure_a,
-        )
-
-        q_atoms, q_coord = get_coordinates(
-            settings.structure_b,
-        )
-    except ValueError as e:
-        print(f"error: {e}")
-        sys.exit(1)
-
     p_size = p_coord.shape[0]
     q_size = q_coord.shape[0]
 
