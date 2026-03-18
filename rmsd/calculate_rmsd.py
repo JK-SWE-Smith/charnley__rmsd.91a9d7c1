@@ -1209,10 +1209,8 @@ def reorder_brute(
 
     """
 
-    # Find unique atoms
     unique_atoms = np.unique(p_atoms)
 
-    # generate full view from q shape to fill in atom view on the fly
     view_reorder = np.zeros(q_atoms.shape, dtype=int)
     view_reorder -= 1
 
@@ -1224,7 +1222,7 @@ def reorder_brute(
         B_coord = q_coord[q_atom_idx]
 
         view = brute_permutation(A_coord, B_coord)
-        view_reorder[p_atom_idx] = q_atom_idx[view]
+        view_reorder[q_atom_idx] = p_atom_idx[view]
 
     return view_reorder
 
