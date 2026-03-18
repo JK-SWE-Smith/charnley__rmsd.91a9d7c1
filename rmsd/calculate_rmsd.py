@@ -539,28 +539,17 @@ def kabsch(P: ndarray, Q: ndarray) -> ndarray:
     U : matrix
         Rotation matrix (D,D)
     """
-
-    # Computation of the covariance matrix
-    C = np.dot(np.transpose(P), Q)
-
-    # Computation of the optimal rotation matrix
-    # This can be done using singular value decomposition (SVD)
-    # Getting the sign of the det(V)*(W) to decide
-    # whether we need to correct our rotation matrix to ensure a
-    # right-handed coordinate system.
-    # And finally calculating the optimal rotation matrix U
-    # see http://en.wikipedia.org/wiki/Kabsch_algorithm
-    V, S, W = np.linalg.svd(C)
-    d = (np.linalg.det(V) * np.linalg.det(W)) < 0.0
-
-    if d:
-        S[-1] = -S[-1]
-        V[:, -1] = -V[:, -1]
-
-    # Create Rotation matrix U
-    U: ndarray = np.dot(V, W)
-
-    return U
+    # Compute covariance matrix
+    C = np.dot(P.T, Q)
+    # SVD
+    U, _, Vh = np.linalg.svd(C)
+    # Compute rotation
+    R = np.dot(Vh.T, U.T)
+    # Check for reflection
+    if np.linalg.det(R) < 0:
+        Vh[-1, :] *= -1
+        R = np.dot(Vh.T, U.T)
+    return R
 
 
 def kabsch_weighted(
