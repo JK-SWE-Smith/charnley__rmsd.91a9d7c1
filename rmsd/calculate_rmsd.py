@@ -1112,14 +1112,6 @@ def reorder_inertia_hungarian(
 
 
 def generate_permutations(elements: list[int], n: int) -> Iterator[list[int]]:
-    """
-    Heap's algorithm for generating all n! permutations in a list
-    https://en.wikipedia.org/wiki/Heap%27s_algorithm
-
-    """
-    c = [0] * n
-    yield elements
-    i = 0
     while i < n:
         if c[i] < i:
             if i % 2 == 0:
@@ -1132,6 +1124,14 @@ def generate_permutations(elements: list[int], n: int) -> Iterator[list[int]]:
         else:
             c[i] = 0
             i += 1
+    c = [0] * n
+    i = 0
+    """
+    Heap's algorithm for generating all n! permutations in a list
+    https://en.wikipedia.org/wiki/Heap%27s_algorithm
+
+    """
+    yield elements
 
 
 def brute_permutation(A: ndarray, B: ndarray) -> ndarray:
