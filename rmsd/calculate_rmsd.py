@@ -2055,23 +2055,6 @@ See https://github.com/charnley/rmsd for citation information
         )
         sys.exit(5)
 
-    # Check fileformat
-    if args.format is None:
-        filename = args.structure_a
-        suffixes = Path(filename).suffixes
-
-        if len(suffixes) == 0:
-            ext = None
-
-        elif suffixes[-1] == ".gz":
-            args.format_is_gzip = True
-            ext = suffixes[-2].strip(".")
-
-        else:
-            ext = suffixes[-1].strip(".")
-
-        args.format = ext
-
     # Check if format exist
     if args.format not in FORMATS:
         print(f"error: Format not supported {args.format}")
