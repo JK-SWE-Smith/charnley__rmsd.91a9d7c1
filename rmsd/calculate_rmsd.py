@@ -380,7 +380,7 @@ def str_atom(atom: int) -> str:
         Element symbol
 
     """
-    return ELEMENT_NAMES[atom]
+    return ELEMENT_NAMES[atom + 1]
 
 
 def int_atom(atom: str) -> int:
