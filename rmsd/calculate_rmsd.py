@@ -1269,7 +1269,7 @@ def check_reflections(
     min_rmsd = np.inf
     min_swap: ndarray
     min_reflection: ndarray
-    min_review: ndarray = np.array(range(len(p_atoms)))
+    min_review: ndarray = np.array(range(1, len(p_atoms) + 1))
     tmp_review: ndarray = min_review
     swap_mask = [1, -1, -1, 1, -1, 1]
     reflection_mask = [1, -1, -1, -1, 1, 1, 1, -1]
@@ -1277,7 +1277,6 @@ def check_reflections(
     for swap, i in zip(AXIS_SWAPS, swap_mask):
         for reflection, j in zip(AXIS_REFLECTIONS, reflection_mask):
 
-            # skip enantiomers
             if keep_stereo and i * j == -1:
                 continue
 
@@ -1287,13 +1286,11 @@ def check_reflections(
             tmp_coord = np.dot(tmp_coord, np.diag(reflection))
             tmp_coord -= centroid(tmp_coord)
 
-            # Reorder
             if reorder_method is not None:
                 tmp_review = reorder_method(p_atoms, tmp_atoms, p_coord, tmp_coord)
                 tmp_coord = tmp_coord[tmp_review]
                 tmp_atoms = tmp_atoms[tmp_review]
 
-            # Rotation
             this_rmsd = rmsd_method(p_coord, tmp_coord)
 
             if this_rmsd < min_rmsd:
