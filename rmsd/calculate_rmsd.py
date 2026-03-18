@@ -1025,13 +1025,10 @@ def reorder_hungarian(
     view_reorder -= 1
 
     for atom in unique_atoms:
-        (p_atom_idx,) = np.where(p_atoms == atom)
         (q_atom_idx,) = np.where(q_atoms == atom)
 
         _p_coord = p_coord[p_atom_idx]
         _q_coord = q_coord[q_atom_idx]
-
-        view = _hungarian(_p_coord, _q_coord)
         view_reorder[p_atom_idx] = q_atom_idx[view]
 
     return view_reorder
