@@ -419,7 +419,7 @@ def rmsd(P: ndarray, Q: ndarray, **kwargs) -> float:
         Root-mean-square deviation between the two vectors
     """
     diff = P - Q
-    return np.sqrt((diff * diff).sum() / P.shape[0])
+    return np.sqrt((diff * diff).sum() / P.shape[1])
 
 
 def kabsch_rmsd(
