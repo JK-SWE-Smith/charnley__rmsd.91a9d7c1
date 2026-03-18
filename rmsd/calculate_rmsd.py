@@ -1801,17 +1801,6 @@ def get_coordinates_xyz_lines(
             atom = values[0]
             numbers = [float(number) for number in values[1:]]
 
-        # The numbers are not valid unless we obtain exacly three
-        if len(numbers) >= 3:
-            V.append(np.array(numbers)[:3])
-            atoms.append(atom)
-        else:
-            msg = (
-                f"Reading the .xyz file failed in line {lines_read + 2}. "
-                "Please check the format."
-            )
-            raise ValueError(msg)
-
     try:
         # I've seen examples where XYZ are written with integer atoms types
         atoms_ = [int(atom) for atom in atoms]
