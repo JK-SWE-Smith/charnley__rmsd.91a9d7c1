@@ -513,7 +513,7 @@ def kabsch_fit(P: ndarray, Q: ndarray, W: ndarray | None = None) -> ndarray:
         QC = centroid(Q)
         Q = Q - QC
         P = P - centroid(P)
-        P = kabsch_rotate(P, Q) + QC
+        P = kabsch_rotate(P, Q) + centroid(P)
     return P
 
 
