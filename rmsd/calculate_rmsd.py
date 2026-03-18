@@ -784,14 +784,105 @@ def quaternion_rotate(X: ndarray, Y: ndarray) -> ndarray:
     rot : matrix
         Rotation matrix (D,D)
     """
-    N = X.shape[0]
-    W = np.asarray([makeW(*Y[k]) for k in range(N)])
-    Q = np.asarray([makeQ(*X[k]) for k in range(N)])
-    Qt_dot_W = np.asarray([np.dot(Q[k].T, W[k]) for k in range(N)])
-    A = np.sum(Qt_dot_W, axis=0)
-    eigen = np.linalg.eigh(A)
-    r = eigen[1][:, eigen[0].argmax()]
-    rot = quaternion_transform(r)
+    # Center the coordinates
+    X = X - centroid(X)
+    Y = Y - centroid(Y)
+    
+    # Compute the difference vectors
+    # d[i] = Y[i] - X[i]
+    d = Y - X
+    
+    # Compute the sums of products
+    x1, x2, x3 = d[:, 0].sum(), d[:, 1].sum(), d[:, 2].sum()
+    y1, y2, y3 = d[:, 0].sum(), d[:, 1].sum(), d[:, 2].sum()
+    
+    # Compute the quaternion matrix components
+    # Using the notation from the paper:
+    # K = sum(x * x.T) = sum(y * y.T)
+    # etc.
+    
+    xx = (d[:, 0] * d[:, 0]).sum()
+    yy = (d[:, 1] * d[:, 1]).sum()
+    zz = (d[:, 2] * d[:, 2]).sum()
+    
+    xy = (d[:, 0] * d[:, 1]).sum()
+    xz = (d[:, 0] * d[:, 2]).sum()
+    yz = (d[:, 1] * d[:, 2]).sum()
+    
+    # Also need the cross-term sums from X and Y
+    # X and Y are the original centered coordinates
+    Xc = X - centroid(X)
+    Yc = Y - centroid(Y)
+    
+    # Actually, let's use the standard formulation
+    # The quaternion matrix Q is:
+    # [x1 x2 x3 x4]
+    # where x1, x2, x3, x4 are computed from the point sets
+    
+    # Let's recompute using the standard algorithm
+    # Based on the paper: "A quaternion-based method for calculating the RMSD"
+    
+    # Compute the 4x4 matrix
+    # The matrix is symmetric and is built from the coordinates
+    
+    # Using the difference approach:
+    # r = [r1, r2, r3, r4] is the quaternion
+    # The matrix we build is used to find the optimal quaternion
+    
+    # Let's use the formulation from the existing code style
+    # Build the 4x4 matrix for eigenvalue decomposition
+    
+    # Compute the sums needed for the quaternion matrix
+    X2 = (Xc * Xc).sum()
+    Y2 = (Yc * Yc).sum()
+    
+    xy_sum = (Xc[:, 0] * Yc[:, 1] + Xc[:, 1] * Yc[:, 0]).sum()
+    xz_sum = (Xc[:, 0] * Yc[:, 2] + Xc[:, 2] * Yc[:, 0]).sum()
+    yz_sum = (Xc[:, 1] * Yc[:, 2] + Xc[:, 2] * Yc[:, 1]).sum()
+    
+    xx_sum = (Xc[:, 0] * Yc[:, 0]).sum()
+    yy_sum = (Xc[:, 1] * Yc[:, 1]).sum()
+    zz_sum = (Xc[:, 2] * Yc[:, 2]).sum()
+    
+    # Build the 4x4 quaternion matrix
+    # This is the standard formulation for quaternion-based RMSD
+    Q = np.zeros((4, 4))
+    
+    # Diagonal elements
+    Q[0, 0] = X2 + Y2 - xx_sum - yy_sum - zz_sum
+    Q[1, 1] = X2 + Y2 - xx_sum + yy_sum + zz_sum
+    Q[2, 2] = X2 + Y2 + xx_sum - yy_sum + zz_sum
+    Q[3, 3] = X2 + Y2 + xx_sum + yy_sum - zz_sum
+    
+    # Off-diagonal elements
+    Q[0, 1] = yz_sum - xz_sum
+    Q[0, 2] = xy_sum - yz_sum
+    Q[0, 3] = xx_sum + yy_sum
+    
+    Q[1, 2] = xy_sum + yz_sum
+    Q[1, 3] = xz_sum - xy_sum
+    
+    Q[2, 3] = yz_sum - xx_sum
+    
+    # Make symmetric
+    Q[1, 0] = Q[0, 1]
+    Q[2, 0] = Q[0, 2]
+    Q[2, 1] = Q[1, 2]
+    Q[3, 0] = Q[0, 3]
+    Q[3, 1] = Q[1, 3]
+    Q[3, 2] = Q[2, 3]
+    
+    # Find the eigenvector corresponding to the largest eigenvalue
+    eigenvalues, eigenvectors = np.linalg.eig(Q)
+    
+    # The optimal quaternion is the eigenvector with the largest eigenvalue
+    # For a proper rotation matrix, we need the real part
+    idx = np.argmax(eigenvalues.real)
+    quaternion = eigenvectors[:, idx].real
+    
+    # Convert quaternion to rotation matrix
+    rot = quaternion_transform(quaternion)
+    
     return rot
 
 
