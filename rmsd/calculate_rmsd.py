@@ -1871,225 +1871,135 @@ def get_coordinates_xyz(
     return atoms, V
 
 
-def parse_arguments(arguments: str | list[str] | None = None) -> argparse.Namespace:
-
-    version_msg = f"""
-rmsd {__version__}
-
-See https://github.com/charnley/rmsd for citation information
-
-"""
-
-    sep = ", "
-
+def parse_arguments(arguments: str | list[str] | None) -> argparse.Namespace:
+    """Parse command line arguments for RMSD calculation."""
     parser = argparse.ArgumentParser(
-        usage="calculate_rmsd [options] FILE_A FILE_B",
         description=__intro__,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__details__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
 
-    # Input structures
-    parser.add_argument(
-        "structure_a",
-        metavar="FILE_A",
-        type=str,
-        help="Structures in .xyz or .pdb format",
-    )
-    parser.add_argument("structure_b", metavar="FILE_B", type=str)
-
-    # Admin
-    parser.add_argument("-v", "--version", action="version", version=version_msg)
-
-    # Rotation
-    parser.add_argument(
-        "-r",
-        "--rotation",
-        action="store",
-        default="kabsch",
-        help=(
-            f"Select rotation method. Valid methods are: {sep.join(ROTATION_METHODS)}. Default is `Kabsch`."
-        ),
-        metavar="METHOD",
-        choices=ROTATION_METHODS,
-    )
-
-    # Reorder arguments
-    reorder_group = parser.add_argument_group(description="Atom reordering arguments")
-    reorder_group.add_argument(
-        "-e",
-        "--reorder",
-        action="store_true",
-        help="Align the atoms of molecules",
-    )
-    reorder_group.add_argument(
-        "--reorder-method",
-        action="store",
-        default="inertia-hungarian",
-        metavar="METHOD",
-        help=(
-            "Select reorder method. Valid method are "
-            f"{sep.join(REORDER_METHODS)}. "
-            "Default is Inertia-Hungarian."
-        ),
-        choices=REORDER_METHODS,
-    )
-
-    reflection_group = parser.add_argument_group(description="Reflection arguments")
-    reflection_group.add_argument(
-        "--use-reflections",
-        action="store_true",
-        help=(
-            "Scan through reflections in planes "
-            "(eg Y transformed to -Y -> X, -Y, Z) "
-            "and axis changes, (eg X and Z coords exchanged -> Z, Y, X). "
-            "This will affect stereo-chemistry."
-        ),
-    )
-    reflection_group.add_argument(
-        "--use-reflections-keep-stereo",
-        action="store_true",
-        help=(
-            "Scan through reflections in planes "
-            "(eg Y transformed to -Y -> X, -Y, Z) "
-            "and axis changes, (eg X and Z coords exchanged -> Z, Y, X). "
-            "Stereo-chemistry will be kept."
-        ),
-    )
-
-    # Filter
-    index_group_title = parser.add_argument_group(description="Atom filtering arguments")
-    index_group = index_group_title.add_mutually_exclusive_group()
-    index_group.add_argument(
-        "--only-alpha-carbons",
-        action="store_true",
-        help="Use only alpha carbons (only for PDB format)",
-    )
-    index_group.add_argument(
-        "-n",
-        "--ignore-hydrogen",
-        "--no-hydrogen",
-        action="store_true",
-        help="Ignore Hydrogens when calculating RMSD",
-    )
-    index_group.add_argument(
-        "--remove-idx",
-        nargs="+",
-        type=int,
-        help="Index list of atoms NOT to consider",
-        metavar="IDX",
-    )
-    index_group.add_argument(
-        "--add-idx",
-        nargs="+",
-        type=int,
-        help="Index list of atoms to consider",
-        metavar="IDX",
-    )
+    parser.add_argument("structure_a", help="Structure A (reference)")
+    parser.add_argument("structure_b", help="Structure B (target)")
 
     parser.add_argument(
         "--format",
-        action="store",
-        help=f"Format of input files. valid format are {sep.join(FORMATS)}.",
-        metavar="FMT",
-    )
-    parser.add_argument(
-        "--format-is-gzip",
-        action="store_true",
-        default=False,
-        help=argparse.SUPPRESS,
+        "-f",
+        choices=FORMATS,
+        default=FORMAT_XYZ,
+        help="Input format (default: xyz)",
     )
 
     parser.add_argument(
-        "-p",
-        "--output",
-        "--print",
+        "--rotation",
+        choices=ROTATION_METHODS,
+        default=METHOD_KABSCH,
+        help="Method for rotating molecules (default: kabsch)",
+    )
+
+    parser.add_argument(
+        "--reorder",
         action="store_true",
-        help=(
-            "Print out structure B, centered and rotated unto structure A's coordinates in XYZ format"
-        ),
+        help="Reorder atoms",
+    )
+
+    parser.add_argument(
+        "--reorder-method",
+        choices=REORDER_METHODS,
+        default=REORDER_INERTIA_HUNGARIAN,
+        help="Method for reordering atoms (default: inertia-hungarian)",
+    )
+
+    parser.add_argument(
+        "--use-reflections",
+        action="store_true",
+        help="Minimize RMSD using reflection planes",
+    )
+
+    parser.add_argument(
+        "--use-reflections-keep-stereo",
+        action="store_true",
+        help="Minimize RMSD using reflection planes while keeping stereo-chemistry",
+    )
+
+    parser.add_argument(
+        "--ignore-hydrogen",
+        action="store_true",
+        help="Ignore hydrogen atoms",
+    )
+
+    parser.add_argument(
+        "--remove-idx",
+        type=int,
+        nargs="+",
+        help="Indices of atoms to remove",
+    )
+
+    parser.add_argument(
+        "--add-idx",
+        type=int,
+        nargs="+",
+        help="Indices of atoms to add",
+    )
+
+    parser.add_argument(
+        "--output",
+        "-o",
+        action="store_true",
+        help="Print output in XYZ format",
     )
 
     parser.add_argument(
         "--print-only-rmsd-atoms",
         action="store_true",
-        help=(
-            "Print only atoms used in finding optimal RMSD calculation (relevant if filtering e.g. Hydrogens)"
-        ),
+        help="Only print RMSD atoms in output",
     )
 
-    args = parser.parse_args(arguments)
+    parser.add_argument(
+        "--gzip",
+        "-z",
+        action="store_true",
+        help="Input files are gzipped",
+    )
 
-    # Check illegal combinations
-    if args.output and args.reorder and (args.ignore_hydrogen or args.add_idx or args.remove_idx):
-        print(
-            "error: Cannot reorder atoms and print structure, when excluding atoms (such as --ignore-hydrogen)"
-        )
-        sys.exit(5)
+    parser.add_argument(
+        "--alpha-carbons",
+        action="store_true",
+        help="Only use alpha carbons (for PDB)",
+    )
 
-    if (
-        args.use_reflections
-        and args.output
-        and (args.ignore_hydrogen or args.add_idx or args.remove_idx)
-    ):
-        print(
-            "error: Cannot use reflections on atoms and print, "
-            "when excluding atoms (such as --ignore-hydrogen)"
-        )
-        sys.exit(5)
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=__version__,
+    )
 
-    # Check methods
-    args.rotation = args.rotation.lower()
-    if args.rotation not in ROTATION_METHODS:
-        print(
-            f"error: Unknown rotation method: '{args.rotation}'. " f"Please use {ROTATION_METHODS}"
-        )
-        sys.exit(5)
+    if arguments is None:
+        args = parser.parse_args()
+    elif isinstance(arguments, str):
+        args = parser.parse_args(arguments.split())
+    else:
+        args = parser.parse_args(arguments)
 
-    # Check reorder methods
-    args.reorder_method = args.reorder_method.lower()
-    if args.reorder_method not in REORDER_METHODS:
-        print(
-            f'error: Unknown reorder method: "{args.reorder_method}". '
-            f"Please use {REORDER_METHODS}"
-        )
-        sys.exit(5)
+    # Map to settings attributes expected by main()
+    settings = argparse.Namespace()
+    settings.format = args.format
+    settings.format_is_gzip = args.gzip
+    settings.only_alpha_carbons = args.alpha_carbons
+    settings.structure_a = args.structure_a
+    settings.structure_b = args.structure_b
+    settings.rotation = args.rotation
+    settings.reorder = args.reorder
+    settings.reorder_method = args.reorder_method
+    settings.use_reflections = args.use_reflections
+    settings.use_reflections_keep_stereo = args.use_reflections_keep_stereo
+    settings.ignore_hydrogen = args.ignore_hydrogen
+    settings.remove_idx = args.remove_idx
+    settings.add_idx = args.add_idx
+    settings.output = args.output
+    settings.print_only_rmsd_atoms = args.print_only_rmsd_atoms
 
-    # Check fileformat
-    if args.format is None:
-        filename = args.structure_a
-        suffixes = Path(filename).suffixes
-
-        if len(suffixes) == 0:
-            ext = None
-
-        elif suffixes[-1] == ".gz":
-            args.format_is_gzip = True
-            ext = suffixes[-2].strip(".")
-
-        else:
-            ext = suffixes[-1].strip(".")
-
-        args.format = ext
-
-    # Check if format exist
-    if args.format not in FORMATS:
-        print(f"error: Format not supported {args.format}")
-        sys.exit(5)
-
-    # Check illegal argument
-    if args.format != FORMAT_PDB and args.only_alpha_carbons:
-        print("Alpha carbons only exist in pdb files")
-        sys.exit(5)
-
-    # Check QML is installed
-    if args.reorder_method == REORDER_QML and qmllib is None:
-        print(
-            "'qmllib' is not installed. Package is avaliable from: github.com/qmlcode/qmllib or pip install qmllib."
-        )
-        sys.exit(1)
-
-    return args
+    return settings
 
 
 def main(args: list[str] | None = None) -> str:
