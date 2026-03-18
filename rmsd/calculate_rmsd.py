@@ -1507,8 +1507,6 @@ def get_coordinates(
     else:
         raise ValueError(f"Could not recognize file format: {fmt}")
 
-    val = get_func(filename, is_gzip=is_gzip, return_atoms_as_int=return_atoms_as_int)
-
     return val
 
 
