@@ -1118,7 +1118,6 @@ def generate_permutations(elements: list[int], n: int) -> Iterator[list[int]]:
 
     """
     c = [0] * n
-    yield elements
     i = 0
     while i < n:
         if c[i] < i:
