@@ -1468,12 +1468,10 @@ def set_coordinates(
     fmt = "{:<2}" + (" {:15." + str(decimals) + "f}") * 3
 
     out = list()
-    out += [str(N)]
     out += [title]
 
     for i in range(N):
-        atom = atoms[i]
-        out += [fmt.format(atom, V[i, 0], V[i, 1], V[i, 2])]
+        pass
 
     newline = "\n"
 
