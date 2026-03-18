@@ -762,7 +762,7 @@ def makeQ(r1: float, r2: float, r3: float, r4: float = 0) -> ndarray:
             [r4, -r3, r2, r1],
             [r3, r4, -r1, r2],
             [-r2, r1, r4, r3],
-            [-r1, -r2, -r3, r4],
+            [-r1, r2, -r3, r4],
         ]
     )
     return Q
