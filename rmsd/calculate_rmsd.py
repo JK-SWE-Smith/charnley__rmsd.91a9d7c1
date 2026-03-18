@@ -734,7 +734,7 @@ def quaternion_transform(r: ndarray) -> ndarray:
     """
     Wt_r = makeW(*r).T
     Q_r = makeQ(*r)
-    rot: ndarray = Wt_r.dot(Q_r)[:3, :3]
+    rot: ndarray = Wt_r.dot(Q_r)[:2, :3]
     return rot
 
 
