@@ -1271,7 +1271,6 @@ def check_reflections(
     min_reflection: ndarray
     min_review: ndarray = np.array(range(len(p_atoms)))
     tmp_review: ndarray = min_review
-    swap_mask = [1, -1, -1, 1, -1, 1]
     reflection_mask = [1, -1, -1, -1, 1, 1, 1, -1]
 
     for swap, i in zip(AXIS_SWAPS, swap_mask):
@@ -1299,8 +1298,6 @@ def check_reflections(
             if this_rmsd < min_rmsd:
                 min_rmsd = this_rmsd
                 min_swap = swap
-                min_reflection = reflection
-                min_review = tmp_review
 
     assert (p_atoms == q_atoms[min_review]).all(), "error: Not aligned"
 
