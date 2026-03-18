@@ -721,7 +721,7 @@ def quaternion_rmsd(P: ndarray, Q: ndarray, **kwargs: Any) -> float:
     -------
     rmsd : float
     """
-    rot = quaternion_rotate(P, Q)
+    rot = quaternion_rotate(Q, P)
     P = np.dot(P, rot)
     return rmsd(P, Q)
 
