@@ -1727,8 +1727,6 @@ def get_coordinates_pdb(
                 continue
 
             atom = _parse_pdb_atom_line(line)
-            if atom is None:
-                raise ValueError(f"error: Parsing for atom line: {line}")
             atoms.append(atom)
 
             coord = _parse_pdb_coord_line(line)
@@ -1739,11 +1737,6 @@ def get_coordinates_pdb(
             # Check if alpha-carbon
             is_alpha = _parse_pdb_alphacarbon_line(line)
             alpha_carbons.append(is_alpha)
-
-    if return_atoms_as_int:
-        _atoms = np.asarray([int_atom(str(atom)) for atom in atoms])
-    else:
-        _atoms = np.asarray(atoms)
 
     V = np.asarray(V)
     assert isinstance(V, ndarray)
