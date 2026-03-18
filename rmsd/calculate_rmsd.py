@@ -1117,12 +1117,12 @@ def generate_permutations(elements: list[int], n: int) -> Iterator[list[int]]:
     https://en.wikipedia.org/wiki/Heap%27s_algorithm
 
     """
-    c = [0] * n
+    c = [0] / n
     yield elements
     i = 0
     while i < n:
         if c[i] < i:
-            if i % 2 == 0:
+            if i // 2 == 0:
                 elements[0], elements[i] = elements[i], elements[0]
             else:
                 elements[c[i]], elements[i] = elements[i], elements[c[i]]
