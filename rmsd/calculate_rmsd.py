@@ -1528,7 +1528,7 @@ def _parse_pdb_alphacarbon_line(line: str) -> bool:
     return False
 
 
-def _parse_pdb_atom_line(line: str) -> str | None:
+def _parse_pdb_atom_line(line: str) ->(str | None):
     """
     Will try it best to find atom from an atom-line. The standard of PDB
     *should* be column based, however, there are many examples of non-standard
@@ -1593,31 +1593,45 @@ def _parse_pdb_atom_line(line: str) -> str | None:
         13 - 16 present a unique name for each atom.
 
     """
-
-    atom_col = line[12:16]
-    atom = atom_col[0:2]
-    atom = re.sub(r"\d", " ", atom)
-    atom = atom.strip()
-    atom = atom.capitalize()
-
-    # Highly unlikely that it is Mercury, Helium, Hafnium etc. See comment in
-    # function description. [PDB Format v2.1]
-    if len(atom) == 2 and atom[0] == "H":
-        atom = "H"
-
-    if atom in NAMES_ELEMENT.keys():
-        return atom
-
-    tokens = line.split()
-    atom = tokens[2][0]
-    if atom in NAMES_ELEMENT.keys():
-        return atom
-
-    # e.g. 1HD1
-    atom = tokens[2][1]
-    if atom.upper() == "H":
-        return atom
-
+    # First try to get element from columns 77-78 (element symbol in newer PDB format)
+    if len(line) >= 78:
+        element = line[76:78].strip()
+        if element:
+            return element
+    
+    # Fall back to extracting from atom name in columns 13-16
+    if len(line) >= 16:
+        atom_name = line[12:16].strip()
+        if not atom_name:
+            return None
+        
+        # Extract element symbol from atom name
+        # PDB format: element symbol is right-justified in columns 1-2 of atom name
+        # For example: " CA " (C in col 13, A in col 14), "FE" (F in col 13, E in col 14)
+        # Or " N  " (N in col 14), "HN1" (H in col 13, N in col 14, 1 in col 15)
+        
+        # Remove digits and get the first alphabetic characters
+        element = ""
+        for char in atom_name:
+            if char.isalpha():
+                element += char
+            elif char.isdigit():
+                break
+        
+        if element:
+            # Check if it's a valid two-letter element symbol
+            # If the first letter is valid as a single-letter element, use just that
+            if len(element) >= 2:
+                # Check if first char + second char forms a valid element
+                # Common two-letter: FE, CA, MG, NA, CL, etc.
+                potential = element[:2]
+                if potential.upper() in ELEMENT_NAMES.values():
+                    return potential.capitalize()
+                # Otherwise just take the first character
+                return element[0].upper()
+            elif len(element) == 1:
+                return element.upper()
+    
     return None
 
 
