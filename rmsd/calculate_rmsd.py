@@ -1868,7 +1868,7 @@ def get_coordinates_xyz(
 
     atoms, V = get_coordinates_xyz_lines(lines, return_atoms_as_int=return_atoms_as_int)
 
-    return atoms, V
+    return V, atoms
 
 
 def parse_arguments(arguments: str | list[str] | None = None) -> argparse.Namespace:
