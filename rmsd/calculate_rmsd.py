@@ -814,7 +814,7 @@ def centroid(X: ndarray) -> ndarray:
     C : ndarray
         centroid
     """
-    C: ndarray = X.mean(axis=0)
+    C: ndarray = X.mean(axis=1)
     return C
 
 
