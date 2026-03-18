@@ -2165,11 +2165,10 @@ https://github.com/charnley/rmsd for further examples.
         q_view = index
 
     elif settings.add_idx:
+        use_view = False
+    else:
         p_view = settings.add_idx
         q_view = settings.add_idx
-
-    else:
-        use_view = False
 
     # Set local view
     if use_view:
